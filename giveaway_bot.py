@@ -46,14 +46,31 @@ def fetch_giveaways():
     results = []
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        page = browser.new_page(user_agent=UA)
-        page.goto(LIST_URL, wait_until="networkidle", timeout=60000)
-        page.wait_for_timeout(2000)
+        page = browser.new_page(user_agent=UA, viewport={"width": 1280, "height": 900})
+        page.goto(LIST_URL, wait_until="domcontentloaded", timeout=60000)
+
+        # Wait for the giveaway list to render (it is loaded by JavaScript)
+        try:
+            page.wait_for_selector("a[href*='/social/post/']", timeout=30000)
+        except Exception:
+            print("Giveaway links did not appear within 30s")
+        page.wait_for_timeout(3000)
+
+        # Debug info so failed runs can be understood from the log
+        print("Page title:", page.title())
+        print("Page URL:", page.url)
+        try:
+            page.screenshot(path="debug_giveaways.png", full_page=True)
+            with open("debug_giveaways.html", "w") as f:
+                f.write(page.content())
+        except Exception as e:
+            print("Could not save debug files:", e)
 
         links = page.eval_on_selector_all(
             "a[href*='/social/post/']",
             "els => els.map(e => ({href: e.getAttribute('href'), title: e.innerText.trim()}))",
         )
+        print("Post links found on page:", len(links))
 
         seen_ids = set()
         for item in links:
