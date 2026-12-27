@@ -35,6 +35,16 @@ jobs:
           GIVEAWAY_ROLE_ID: ${{ secrets.GIVEAWAY_ROLE_ID }}
         run: python giveaway_bot.py
 
+      - name: Save debug files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-giveaways
+          path: |
+            debug_giveaways.png
+            debug_giveaways.html
+          if-no-files-found: ignore
+
       - name: Save seen state back to repo
         if: always()
         run: |
